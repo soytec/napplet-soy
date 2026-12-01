@@ -20,6 +20,7 @@ import { LightningCode } from './lightning-code';
 import { browserIdentity, type IdentityState } from '../lib/browser-identity';
 import { defaultSignerRelays } from '../../../../packages/identity/src/signer';
 import { CreateKeyPanel, KeyBackup } from './key-backup';
+import { studioConnectionsSettingCopy } from '../lib/studio-mode';
 import { useStudio } from './studio-provider';
 import { IntentHandlerSettings } from './intent-handler-settings';
 import { WebmcpSwitch } from './webmcp-switch';
@@ -31,6 +32,27 @@ import { WorkDot } from './work-provider';
 const FipsDashboard = lazy(() =>
   import('./fips-dashboard').then((module) => ({ default: module.FipsDashboard })),
 );
+
+export function StudioConnectionsSetting({
+  mode,
+  onOpen,
+}: {
+  mode?: 'local' | 'hosted';
+  onOpen: () => void;
+}) {
+  const hintId = useId();
+  const { label, hint } = studioConnectionsSettingCopy(mode);
+  return (
+    <div className="identity-setting-group">
+      <Button variant="outline" aria-describedby={hintId} onClick={onOpen}>
+        <Settings2 size={16} /> {label}
+      </Button>
+      <p id={hintId} className="muted">
+        {hint}
+      </p>
+    </div>
+  );
+}
 
 export function IdentityMenu({
   open,
@@ -579,15 +601,13 @@ export function IdentityMenu({
             }}
           />
           {studio.client && (
-            <Button
-              variant="outline"
-              onClick={() => {
+            <StudioConnectionsSetting
+              mode={studio.client.mode}
+              onOpen={() => {
                 changeOpen(false);
                 studio.openConnections();
               }}
-            >
-              <Settings2 size={16} /> AI connections
-            </Button>
+            />
           )}
           <IntentHandlerSettings />
         </section>

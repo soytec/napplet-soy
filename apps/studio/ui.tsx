@@ -31,6 +31,7 @@ import { AssetsPanel } from './assets-ui';
 import { Dashboard } from './dashboard';
 import { QuickModelChoice } from './model-picker-ui';
 import { validSource } from './navigation';
+import { subscribeStudioState } from './state-sync';
 
 import type { StudioClient } from './local-client';
 import type { PublicationAccount } from './publication-ui';
@@ -133,66 +134,59 @@ export function StudioApp({
       setPublishOpen(true);
     }
   }, [p?.publicationIntent, p?.id, active]);
+  const stateVersion = useRef(0);
+  const activeClient = useRef<StudioClient | undefined>(client);
+  const connectionError = useRef('');
   const refresh = async () => {
-    setState(await api<StudioState>('state'));
+    const currentClient = client;
+    const next = await currentClient.api<StudioState>('state');
+    if (activeClient.current !== currentClient) return;
+    stateVersion.current++;
+    setState(next);
     setLoaded(true);
     setOffline(false);
+    if (connectionError.current) {
+      const staleError = connectionError.current;
+      connectionError.current = '';
+      setError((current) => (current === staleError ? '' : current));
+    }
   };
   useEffect(() => {
-    let live = true;
-    if (client.subscribe) {
-      const stop = client.subscribe(
-        (event) => {
-          if (!live) return;
-          if (event.type === 'state') {
-            setState(event.state);
-            setLoaded(true);
-            setOffline(false);
-          } else if (event.type === 'stage') {
-            setState((current) => ({
-              ...current,
-              projects: current.projects.map((project) =>
-                project.id === event.projectId
-                  ? { ...project, phase: event.phase, stage: event.stage }
-                  : project,
-              ),
-            }));
-          }
-        },
-        (e) => {
-          if (live) {
-            setOffline(true);
-            setError(e.message);
-          }
-        },
-      );
-      return () => {
-        live = false;
-        stop();
-      };
-    }
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      try {
-        const next = await api<StudioState>('state');
-        if (live) {
-          setState(next);
-          setLoaded(true);
-          setOffline(false);
+    activeClient.current = client;
+    const bootstrapVersion = ++stateVersion.current;
+    const stop = subscribeStudioState(client, {
+      pollIntervalMs: 1000,
+      isBootstrapCurrent: () => stateVersion.current === bootstrapVersion,
+      onState: (next) => {
+        stateVersion.current++;
+        setState(next);
+        setLoaded(true);
+        setOffline(false);
+        if (connectionError.current) {
+          const staleError = connectionError.current;
+          connectionError.current = '';
+          setError((current) => (current === staleError ? '' : current));
         }
-      } catch (e) {
-        if (live) {
-          setOffline(true);
-          setError((e as Error).message);
-        }
-      } finally {
-        if (live) timer = setTimeout(() => void poll(), 1000);
-      }
-    };
-    void poll();
+      },
+      onStage: (event) => {
+        setState((current) => ({
+          ...current,
+          projects: current.projects.map((project) =>
+            project.id === event.projectId
+              ? { ...project, phase: event.phase, stage: event.stage }
+              : project,
+          ),
+        }));
+      },
+      onError: (e) => {
+        setOffline(true);
+        connectionError.current = e.message;
+        setError(e.message);
+      },
+    });
     return () => {
-      live = false;
-      clearTimeout(timer);
+      stop();
+      if (activeClient.current === client) activeClient.current = undefined;
     };
   }, [client]);
   useEffect(() => {

@@ -101,3 +101,23 @@ export function browserStudioDefaultsFromNetwork(
     local: options.local,
   };
 }
+
+/**
+ * Unambiguous Account menu copy distinguishing Hosted/local Studio AI connections
+ * from Browser Studio's local BYOK `AI Key` dialog.
+ */
+export function studioConnectionsSettingCopy(mode?: 'local' | 'hosted'): {
+  label: string;
+  hint: string;
+} {
+  if (mode === 'local') {
+    return {
+      label: 'Local Studio AI connections',
+      hint: 'Saved on this computer for local Studio. Browser Studio uses its own local AI Key button.',
+    };
+  }
+  return {
+    label: 'Hosted Studio AI connections',
+    hint: 'Server-encrypted keys for Hosted Studio. Browser Studio uses its own local AI Key button.',
+  };
+}
