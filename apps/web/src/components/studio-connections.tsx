@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ConnectionsDialog } from '../../../studio/connections-ui';
 import type { StudioClient } from '../../../studio/local-client';
+import { subscribeStudioState } from '../../../studio/state-sync';
 import type { StudioState } from '@soytec/service-contracts/studio/types';
 import '../../../studio/style.css';
 
@@ -13,47 +14,37 @@ export default function StudioConnections({
 }) {
   const [state, setState] = useState<StudioState>();
   const [error, setError] = useState('');
+  const stateVersion = useRef(0);
+  const activeClient = useRef<StudioClient | undefined>(client);
   const refresh = async () => {
-    setState(await client.api<StudioState>('state'));
+    const currentClient = client;
+    const next = await currentClient.api<StudioState>('state');
+    if (activeClient.current !== currentClient) return;
+    stateVersion.current++;
+    setState(next);
     setError('');
   };
   useEffect(() => {
-    let live = true;
-    if (client.subscribe) {
-      const stop = client.subscribe(
-        (event) => {
-          if (live && event.type === 'state') {
-            setState(event.state);
-            setError('');
-          }
-        },
-        (e) => {
-          if (live) setError(e.message);
-        },
-      );
-      return () => {
-        live = false;
-        stop();
-      };
-    }
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      try {
-        const next = await client.api<StudioState>('state');
-        if (live) {
-          setState(next);
-          setError('');
-        }
-      } catch (e) {
-        if (live) setError((e as Error).message);
-      } finally {
-        if (live) timer = setTimeout(() => void poll(), 2000);
-      }
-    };
-    void poll();
+    activeClient.current = client;
+    const bootstrapVersion = ++stateVersion.current;
+    setState(undefined);
+    setError('');
+    const stop = subscribeStudioState(client, {
+      pollIntervalMs: 2000,
+      isBootstrapCurrent: () => stateVersion.current === bootstrapVersion,
+      onState: (next) => {
+        stateVersion.current++;
+        setState(next);
+        setError('');
+      },
+      onError: (e, { source, hasState }) => {
+        if (source === 'stream' && hasState) return;
+        setError(e.message);
+      },
+    });
     return () => {
-      live = false;
-      clearTimeout(timer);
+      stop();
+      if (activeClient.current === client) activeClient.current = undefined;
     };
   }, [client]);
   return (

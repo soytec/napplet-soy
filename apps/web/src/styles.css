@@ -3639,6 +3639,9 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); opac
 .identity-settings { border-top: 1px solid var(--subtle-border); margin-top: 18px; padding-top: 14px; display: grid; gap: 12px; }
 .identity-settings h3 { font: 12px var(--font-code); color: var(--muted-foreground); margin: 0; }
 .identity-settings > button { justify-content: flex-start; }
+.identity-setting-group { display: grid; gap: 6px; }
+.identity-setting-group > button { justify-content: flex-start; }
+.identity-setting-group > p { font-size: 12px; line-height: 1.5; margin: 0; }
 .intent-handler-settings { font-size: 13px; }
 .intent-handler-settings summary { cursor: pointer; padding: 10px 0; }
 .intent-handler-settings p { color: var(--muted-foreground); line-height: 1.6; }
