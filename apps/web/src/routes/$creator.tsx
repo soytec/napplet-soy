@@ -3,6 +3,8 @@ import { getGallery, getCreatorNames } from '@/lib/catalog.functions';
 import { NappletCard } from '@/components/napplet-card';
 import { CreatorLink } from '@/components/creator-link';
 import { siteHead } from '@/lib/site-head';
+import { profilePath } from '@soytec/protocol/profile';
+import { breadcrumbListJsonLd, jsonLdScripts, profilePageJsonLd } from '@/lib/json-ld';
 export const Route = createFileRoute('/$creator')({
   loader: async ({ params }) => {
     if (params.creator === '@space-lab')
@@ -15,15 +17,34 @@ export const Route = createFileRoute('/$creator')({
     if (!aliases.length) throw notFound();
     return { napplets: [], aliases };
   },
-  head: ({ match, matches, params }) =>
-    matches.at(-1)?.id !== match.id
-      ? {}
-      : siteHead(
-          match.context.clientPolicy.siteOrigin,
-          `/${params.creator}`,
-          `${params.creator} — napplet.soy`,
-          'Explore this creator’s napplets. Play, inspect and remix.',
-        ),
+  head: ({ match, matches, params, loaderData }) => {
+    if (matches.at(-1)?.id !== match.id) return {};
+    const origin = match.context.clientPolicy.siteOrigin;
+    const path = `/${params.creator}`;
+    const url = `${origin}${path}`;
+    const name = params.creator === '@space-lab' ? 'Space lab' : params.creator;
+    const description = 'Explore this creator’s napplets. Play, inspect and remix.';
+    const pubkey = loaderData?.aliases?.[0]?.pubkey;
+    const sameAs = pubkey ? [`${origin}${profilePath(pubkey)}`] : undefined;
+    return {
+      ...siteHead(origin, path, `${params.creator} — napplet.soy`, description),
+      scripts: jsonLdScripts(
+        profilePageJsonLd({
+          origin,
+          url,
+          profileUrl: url,
+          name,
+          alternateName: params.creator,
+          description,
+          sameAs,
+        }),
+        breadcrumbListJsonLd([
+          { name: 'Home', url: `${origin}/` },
+          { name, url },
+        ]),
+      ),
+    };
+  },
   component: Creator,
 });
 function Creator() {

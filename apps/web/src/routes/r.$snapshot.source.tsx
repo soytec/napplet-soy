@@ -16,5 +16,15 @@ export const Route = createFileRoute('/r/$snapshot/source')({
     if (!result) throw notFound();
     return result;
   },
+  head: ({ loaderData }) => ({
+    meta: [
+      {
+        title: loaderData?.title
+          ? `Source: ${loaderData.title} — napplet.soy`
+          : 'Source — napplet.soy',
+      },
+      { name: 'robots', content: 'noindex, follow' },
+    ],
+  }),
   component: () => <SourceBrowser source={Route.useLoaderData()} />,
 });

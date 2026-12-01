@@ -1,8 +1,9 @@
 import { createFileRoute, stripSearchParams, type SearchSchemaInput } from '@tanstack/react-router';
 import { z } from 'zod';
+import { publicDetailPath } from '@soytec/service-contracts/public-model';
 import { Gamegrid, gamegridCatalogSearch, type GamegridSearch } from '@/components/gamegrid';
 import { getBrowseGallery } from '@/lib/catalog.functions';
-import { siteHead } from '@/lib/site-head';
+import { gamegridHead } from '@/lib/site-head';
 
 const searchSchema = z.object({
   q: z.string().trim().max(100).catch(''),
@@ -17,12 +18,14 @@ export const Route = createFileRoute('/gg')({
   search: { middlewares: [stripSearchParams({ q: '', section: 'discover', page: 1 })] },
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => getBrowseGallery({ data: gamegridCatalogSearch(deps) }),
-  head: ({ match }) =>
-    siteHead(
+  head: ({ match, loaderData }) =>
+    gamegridHead(
       match.context.clientPolicy.siteOrigin,
-      '/gg',
-      'Gamegrid — a little world awaits',
-      'Find small games, bring your controller, and make yourself at home. A flavor of napplet.soy.',
+      match.search,
+      (loaderData?.napplets ?? []).map((item) => ({
+        title: item.title,
+        path: publicDetailPath(item),
+      })),
     ),
   component: GamegridRoute,
 });

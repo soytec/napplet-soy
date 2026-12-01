@@ -8,7 +8,15 @@ import {
   studioSignRequest,
 } from '../../../../packages/identity/src/studio-channel';
 
-export const Route = createFileRoute('/studio-connect')({ component: StudioConnect });
+export const Route = createFileRoute('/studio-connect')({
+  head: () => ({
+    meta: [
+      { title: 'Connect Studio — napplet.soy' },
+      { name: 'robots', content: 'noindex, nofollow' },
+    ],
+  }),
+  component: StudioConnect,
+});
 function StudioConnect() {
   const account = useNostr();
   const [peer, setPeer] = useState<{ origin: string; channel: string }>();

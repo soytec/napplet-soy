@@ -13,7 +13,8 @@ export const Route = createFileRoute('/r/$snapshot')({
   },
   pendingMs: 200,
   pendingComponent: () => <DiscoveryState poll={false} />,
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
+    if (matches.some((m) => String(m.routeId) === '/r/$snapshot/source')) return {};
     const n = loaderData?.napplet;
     return n
       ? nappletHead(

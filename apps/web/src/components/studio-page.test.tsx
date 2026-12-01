@@ -192,6 +192,9 @@ test('guest Browser Studio renders zero-server workspace with configured Blossom
 
   // Guest Browser Studio mounts directly with zero Hosted Studio login wall.
   expect(html).toContain('Zero-Server · Local IndexedDB');
+  // Browser Studio exposes a single primary <h1>; modal dialog titles use <h2>.
+  expect(html.match(/<h1\b/g)).toHaveLength(1);
+  expect(html.match(/<h2 id="[^"]*(?:settings|remix|publish|propose)-title"/g)).toHaveLength(4);
   expect(html).toContain(
     'Guest mode: editing, compiling, and previewing work without signing in.',
   );

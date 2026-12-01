@@ -1,24 +1,25 @@
 import { nativeMediaUrl } from '@soytec/runtime/bytes';
 import { useProtocolRefresh } from '@/lib/use-protocol-refresh';
 import { readProfile, queryCatalog, seedCatalog } from '@/lib/protocol-catalog';
-import { createFileRoute, Link, notFound } from '@tanstack/react-router';
+import { createFileRoute, Link, notFound, stripSearchParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Copy, Eye, Zap } from 'lucide-react';
 import { getProfilePage } from '@/lib/profile.functions';
 import { useProfiles } from '@/lib/profiles';
-import { profilePath, profilePubkey } from '@soytec/protocol/profile';
+import { profilePubkey } from '@soytec/protocol/profile';
 import { ProfileAvatar } from '@/components/creator-link';
 import { useNostr } from '@/components/nostr-provider';
 import { NappletCard } from '@/components/napplet-card';
 import { GallerySocialProvider } from '@/components/gallery-social';
 import { Button } from '@/components/ui/button';
-import { OG_VERSION } from '@soytec/service-contracts/public-model';
+import { profileHead } from '@/lib/site-head';
 
 export const Route = createFileRoute('/p/$pubkey')({
   validateSearch: (search: Record<string, unknown>) => ({
     page: Math.max(1, Math.min(10000, Math.floor(Number(search.page) || 1))),
     all: search.all === true || search.all === 'true',
   }),
+  search: { middlewares: [stripSearchParams({ page: 1, all: false })] },
   loaderDeps: ({ search }) => search,
   loader: async ({ params, deps }) => {
     let pubkey: string;
@@ -31,34 +32,7 @@ export const Route = createFileRoute('/p/$pubkey')({
     if (!data) throw notFound();
     return data;
   },
-  head: ({ loaderData: data }) => {
-    if (!data) return { meta: [{ title: 'Creator not found — napplet.soy' }] };
-    const p = data.profile,
-      title = `${p.name} — napplet.soy`,
-      description = p.about || 'Explore this Nostr creator’s napplets. Play, inspect, and remix.';
-    const url = `${data.siteOrigin}${profilePath(p.pubkey)}`,
-      image = `${data.siteOrigin}/api/profile-og?pubkey=${p.pubkey}&v=${OG_VERSION}-${p.eventId ?? 'missing'}`;
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        { property: 'og:type', content: 'profile' },
-        { property: 'og:title', content: p.name },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: url },
-        { property: 'og:image', content: image },
-        { property: 'og:image:width', content: '1200' },
-        { property: 'og:image:height', content: '630' },
-        { property: 'og:image:alt', content: `${p.name} on napplet.soy` },
-        { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: p.name },
-        { name: 'twitter:description', content: description },
-        { name: 'twitter:image', content: image },
-        { name: 'twitter:image:alt', content: `${p.name} on napplet.soy` },
-      ],
-      links: [{ rel: 'canonical', href: url }],
-    };
-  },
+  head: ({ loaderData, match }) => profileHead(loaderData, match.search),
   component: CreatorProfile,
 });
 function CreatorProfile() {

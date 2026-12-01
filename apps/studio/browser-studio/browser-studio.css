@@ -352,7 +352,7 @@ dialog.browser-studio-dialog[open] {
   padding: 1rem;
 }
 
-dialog.browser-studio-dialog h1 {
+dialog.browser-studio-dialog h2 {
   margin: 0;
   font-size: 1.1rem;
 }

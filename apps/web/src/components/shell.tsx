@@ -55,9 +55,9 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link to="/" className="brand" aria-label="napplet.soy home">
           <img
             className="brand-mark"
-            src="/brand/soy-mascot.png"
-            width={1254}
-            height={1254}
+            src="/brand/soy-mascot-icon.png"
+            width={128}
+            height={128}
             alt=""
           />
           <span className="brand-wordmark">napplet.soy</span>
@@ -119,9 +119,9 @@ export function Shell({ children }: { children: ReactNode }) {
           <span>
             <img
               className="footer-brand-mark"
-              src="/brand/soy-mascot.png"
-              width={1254}
-              height={1254}
+              src="/brand/soy-mascot-icon.png"
+              width={128}
+              height={128}
               alt=""
             />{' '}
             Small creations. Wide-open possibilities.

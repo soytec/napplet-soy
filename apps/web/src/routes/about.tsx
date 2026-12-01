@@ -2,15 +2,27 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowUpRight, Asterisk, Code2, GitFork, Play, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getProjectLinks } from '@/lib/about.functions';
-import { AboutFaq } from '@/components/about-faq';
+import { AboutFaq, aboutFaqItems } from '@/components/about-faq';
 import { siteHead } from '@/lib/site-head';
+import { breadcrumbListJsonLd, faqPageJsonLd, jsonLdScripts } from '@/lib/json-ld';
 
 const description =
   'How napplet.soy works: play tiny creations, inspect their source, remix them and share through Nostr.';
 export const Route = createFileRoute('/about')({
   loader: () => getProjectLinks(),
-  head: ({ match }) =>
-    siteHead(match.context.clientPolicy.siteOrigin, '/about', 'About — napplet.soy', description),
+  head: ({ match }) => {
+    const origin = match.context.clientPolicy.siteOrigin;
+    return {
+      ...siteHead(origin, '/about', 'About — napplet.soy', description),
+      scripts: jsonLdScripts(
+        faqPageJsonLd(aboutFaqItems, `${origin}/about`),
+        breadcrumbListJsonLd([
+          { name: 'Home', url: `${origin}/` },
+          { name: 'About', url: `${origin}/about` },
+        ]),
+      ),
+    };
+  },
   component: About,
 });
 const resources = [
