@@ -361,6 +361,12 @@ test('stateless web health endpoint reports web status and probes upstream catal
   expect(fastBody.catalog).toBeUndefined();
 });
 
+/** Full value of a copyable Nostr identifier, read from its code element's title. */
+function identifier(html: string, label: 'naddr' | 'nevent'): string | null {
+  const match = html.match(new RegExp(`<code[^>]*title="([^"]+)"[^>]*data-testid="napplet-${label}"`));
+  return match?.[1] ?? null;
+}
+
 test('stateless SSR renders catalog (/), detail (/n, /r, /a), profile (/p), /create, and /studio over loopback CatalogReadClient', async () => {
   recordedRequests.length = 0;
 
@@ -385,10 +391,22 @@ test('stateless SSR renders catalog (/), detail (/n, /r, /a), profile (/p), /cre
   const detailHtml = await detail.text();
   expect(detailHtml).toContain('Orbit Synth');
   expect(detailHtml).toContain(`/api/og/${manifest.id}`);
+  // Detail pages render the copyable naddr and the nevent of the release shown.
+  const detailNaddr = nip19.decode(identifier(detailHtml, 'naddr')!);
+  expect(detailNaddr.type).toBe('naddr');
+  expect(detailNaddr.data).toMatchObject({ kind: NAPPLET_KIND, pubkey, identifier: 'orbit-synth' });
+  const detailNevent = nip19.decode(identifier(detailHtml, 'nevent')!);
+  expect(detailNevent.type).toBe('nevent');
+  expect(detailNevent.data).toMatchObject({ author: pubkey });
 
   const snapshotRes = await fetchSsr(`/r/${snapshot.id}`);
   expect(snapshotRes.status).toBe(200);
-  expect(await snapshotRes.text()).toContain('Orbit Synth');
+  const snapshotHtml = await snapshotRes.text();
+  expect(snapshotHtml).toContain('Orbit Synth');
+  // A pinned release has no moving address; only its own event is offered.
+  expect(identifier(snapshotHtml, 'naddr')).toBeNull();
+  const snapshotNevent = nip19.decode(identifier(snapshotHtml, 'nevent')!);
+  expect(snapshotNevent.data).toMatchObject({ id: snapshot.id, author: pubkey });
 
   const publicationRes = await fetchSsr(`/a/${permalink}`);
   expect(publicationRes.status).toBe(200);
