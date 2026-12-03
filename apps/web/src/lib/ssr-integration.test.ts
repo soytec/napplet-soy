@@ -404,7 +404,7 @@ test('stateless SSR renders catalog (/), detail (/n, /r, /a), profile (/p), /cre
   const createRes = await fetchSsr('/create');
   expect(createRes.status).toBe(200);
   const createHtml = await createRes.text();
-  expect(createHtml).toContain('https://github.com/soytec/soyli/releases/download/soyli-v0.36.0/');
+  expect(createHtml).toContain('https://github.com/soytec/soyli/releases/download/soyli-v0.36.1/');
   expect(createHtml).not.toContain('github.com/soytec/napplet-soy/releases');
 
   const studioRes = await fetchSsr('/studio');
