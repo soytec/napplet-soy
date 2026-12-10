@@ -3,7 +3,10 @@ import styles from '../../../studio/style.css?url';
 import browserStudioStyles from '../../../studio/browser-studio/browser-studio.css?url';
 export const Route = createFileRoute('/studio')({
   head: () => ({
-    meta: [{ title: 'Studio · napplet.soy' }],
+    meta: [
+      { title: 'Studio · napplet.soy' },
+      { name: 'robots', content: 'noindex, nofollow' },
+    ],
     links: [
       { rel: 'stylesheet', href: styles },
       { rel: 'stylesheet', href: browserStudioStyles },

@@ -79,6 +79,19 @@ const server = Bun.serve({
     if (path.includes('\0')) {
       return new Response('Invalid path', { status: 400, headers: errorHeaders });
     }
+    if (path === '/.well-known/nostr.json' && request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+          'Access-Control-Allow-Headers': '*',
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+        },
+      });
+    }
     const filePath = resolve(staticRoot, `.${path}`);
     if (
       (request.method === 'GET' || request.method === 'HEAD') &&
@@ -99,6 +112,10 @@ const server = Bun.serve({
             "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
           );
         }
+        if (path === '/.well-known/nostr.json') {
+          response.headers.set('Access-Control-Allow-Origin', '*');
+          response.headers.set('Content-Type', 'application/json; charset=utf-8');
+        }
         return response;
       }
     }
@@ -115,6 +132,9 @@ const server = Bun.serve({
         'Content-Security-Policy',
         `frame-src ${frameSrc}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`,
       );
+    }
+    if (response.status === 404) {
+      response.headers.set('X-Robots-Tag', 'noindex');
     }
     return response;
   },

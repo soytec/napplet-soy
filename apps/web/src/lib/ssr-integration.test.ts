@@ -190,6 +190,10 @@ beforeAll(async () => {
         );
       }
 
+      if (url.pathname === CATALOG_SSR_ROUTES.gallery && request.method === 'POST') {
+        return Response.json({ entries: [publicEntry] }, { headers: ssrHeaders });
+      }
+
       if (url.pathname === CATALOG_SSR_ROUTES.featured && request.method === 'GET') {
         return Response.json({ entries: [publicEntry] }, { headers: ssrHeaders });
       }
@@ -218,8 +222,20 @@ beforeAll(async () => {
       }
 
       if (url.pathname === CATALOG_SSR_ROUTES.napplet && request.method === 'POST') {
-        const body = (await request.json()) as { type: string; naddr?: string; id?: string };
+        const body = (await request.json()) as {
+          type: string;
+          naddr?: string;
+          id?: string;
+          creator?: string;
+          slug?: string;
+        };
         if (body.type === 'address' && body.naddr === naddr) {
+          return Response.json(
+            { napplet: { ...publicEntry, relays: ['wss://relay.napplet.soy'], siteOrigin } },
+            { headers: ssrHeaders },
+          );
+        }
+        if (body.type === 'named' && body.creator === '@adaorbit' && body.slug === 'orbit-synth') {
           return Response.json(
             { napplet: { ...publicEntry, relays: ['wss://relay.napplet.soy'], siteOrigin } },
             { headers: ssrHeaders },
@@ -256,7 +272,16 @@ beforeAll(async () => {
       }
 
       if (url.pathname === CATALOG_SSR_ROUTES.creatorNames && request.method === 'POST') {
-        return Response.json({ aliases: [] }, { headers: ssrHeaders });
+        const body = (await request.json()) as { creator?: string };
+        return Response.json(
+          {
+            aliases:
+              body.creator === '@adaorbit'
+                ? [{ handle: 'adaorbit', slug: 'orbit-synth', pubkey, naddr }]
+                : [],
+          },
+          { headers: ssrHeaders },
+        );
       }
 
       if (url.pathname === CATALOG_SSR_ROUTES.readme && request.method === 'POST') {
@@ -264,6 +289,34 @@ beforeAll(async () => {
       }
 
       if (url.pathname === CATALOG_SSR_ROUTES.source && request.method === 'POST') {
+        const body = (await request.json()) as { revision: string };
+        if (body.revision === snapshot.id) {
+          return Response.json(
+            {
+              source: {
+                revision: snapshot.id,
+                title: 'Orbit Synth',
+                sourceUrl: null,
+                sourceReference: null,
+                commit: null,
+                archiveUrl: null,
+                artifactUrl: null,
+                archiveHash: null,
+                view: 'html',
+                files: [{ path: 'index.html', size: artifactBytes.byteLength }],
+                licenseFile: null,
+                message: null,
+                selected: {
+                  path: 'index.html',
+                  size: artifactBytes.byteLength,
+                  state: 'text',
+                  text: '<h1>Orbit Synth</h1>',
+                },
+              },
+            },
+            { headers: ssrHeaders },
+          );
+        }
         return Response.json({ source: null }, { headers: ssrHeaders });
       }
 
@@ -521,8 +574,186 @@ test('production server.ts rejects NUL-byte and malformed percent-encoded paths 
       expect(text).toBe('Invalid path');
       expect(text).not.toContain('__bunfallback');
     }
+
+    // NIP-05 /.well-known/nostr.json serves JSON with CORS headers and handles OPTIONS preflight.
+    const nostrRes = await fetch(`http://127.0.0.1:${port}/.well-known/nostr.json?name=_`);
+    expect(nostrRes.status).toBe(200);
+    expect(nostrRes.headers.get('access-control-allow-origin')).toBe('*');
+    expect(nostrRes.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    const nostrBody = (await nostrRes.json()) as {
+      names: Record<string, string>;
+      relays: Record<string, string[]>;
+    };
+    const expectedNostrPubkey = '60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688';
+    expect(nostrBody.names._).toBe(expectedNostrPubkey);
+    expect(nostrBody.names.napplet).toBe(expectedNostrPubkey);
+    expect(nostrBody.relays[expectedNostrPubkey]).toContain('wss://relay.napplet.soy');
+
+    const nostrOptions = await fetch(`http://127.0.0.1:${port}/.well-known/nostr.json`, {
+      method: 'OPTIONS',
+    });
+    expect(nostrOptions.status).toBe(204);
+    expect(nostrOptions.headers.get('access-control-allow-origin')).toBe('*');
+    expect(nostrOptions.headers.get('content-type')).toBe('application/json; charset=utf-8');
+
+    // Static favicons, manifest, and resized brand icon all return 200.
+    for (const asset of [
+      '/favicon.ico',
+      '/apple-touch-icon.png',
+      '/icon-192.png',
+      '/icon-512.png',
+      '/manifest.webmanifest',
+      '/brand/soy-mascot-icon.png',
+    ]) {
+      const assetRes = await fetch(`http://127.0.0.1:${port}${asset}`);
+      expect(assetRes.status).toBe(200);
+    }
+
+    // 404 responses include X-Robots-Tag: noindex.
+    const notFoundRes = await fetch(`http://127.0.0.1:${port}/does-not-exist-anywhere-404`);
+    expect(notFoundRes.status).toBe(404);
+    expect(notFoundRes.headers.get('x-robots-tag')).toBe('noindex');
   } finally {
     child.kill();
     await child.exited;
   }
 }, 15_000);
+
+function extractJsonLd(html: string): Array<Record<string, unknown>> {
+  const results: Array<Record<string, unknown>> = [];
+  const regex = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(html)) !== null) {
+    results.push(JSON.parse(match[1]) as Record<string, unknown>);
+  }
+  return results;
+}
+
+test('SSR avoids 307 canonical redirect loops, uses optimized brand assets, emits clean JSON-LD, and applies robots/canonical rules', async () => {
+  // Direct 200 OK without 307 redirects on canonical routes.
+  const createRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/create'));
+  expect(createRes.status).toBe(200);
+  const createHtml = await createRes.text();
+  expect(createHtml).not.toContain('/brand/soy-mascot.png');
+  expect(createHtml).toContain('/brand/soy-mascot-icon.png');
+  expect(createHtml).toContain('href="/favicon.ico"');
+  expect(createHtml).toContain('href="/favicon.svg"');
+  expect(createHtml).toContain('href="/apple-touch-icon.png"');
+  expect(createHtml).toContain('href="/manifest.webmanifest"');
+  expect(extractJsonLd(createHtml).map((n) => n['@type'])).toEqual([
+    'SoftwareApplication',
+    'BreadcrumbList',
+  ]);
+
+  const profileRes = await ssrApp.fetch(new Request(`http://127.0.0.1:3000/p/${npub}`));
+  expect(profileRes.status).toBe(200);
+  const profileHtml = await profileRes.text();
+  expect(profileHtml).toContain(`rel="canonical" href="https://napplet.soy/p/${npub}"`);
+  expect(profileHtml).not.toContain('name="robots"');
+  expect(extractJsonLd(profileHtml).map((n) => n['@type'])).toEqual([
+    'ProfilePage',
+    'BreadcrumbList',
+  ]);
+
+  const profilePage2 = await ssrApp.fetch(new Request(`http://127.0.0.1:3000/p/${npub}?page=2`));
+  expect(profilePage2.status).toBe(200);
+  expect(await profilePage2.text()).toContain(
+    `rel="canonical" href="https://napplet.soy/p/${npub}?page=2"`,
+  );
+
+  const profileAll = await ssrApp.fetch(new Request(`http://127.0.0.1:3000/p/${npub}?all=true`));
+  expect(profileAll.status).toBe(200);
+  const profileAllHtml = await profileAll.text();
+  expect(profileAllHtml).toContain('name="robots" content="noindex, follow"');
+  expect(profileAllHtml).not.toContain('rel="canonical"');
+
+  // Home page JSON-LD: WebSite + Organization, no 712KB mascot preload.
+  const homeRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/'));
+  expect(homeRes.status).toBe(200);
+  const homeHtml = await homeRes.text();
+  expect(homeHtml).not.toContain('/brand/soy-mascot.png');
+  expect(extractJsonLd(homeHtml).map((n) => n['@type'])).toEqual(['WebSite', 'Organization']);
+
+  // Napplet detail routes: WebApplication + BreadcrumbList.
+  for (const path of [`/a/${permalink}`, `/n/${naddr}`, `/@adaorbit/orbit-synth`, `/r/${snapshot.id}`]) {
+    const res = await ssrApp.fetch(new Request(`http://127.0.0.1:3000${path}`));
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    const ld = extractJsonLd(html);
+    expect(ld.map((n) => n['@type'])).toEqual(['WebApplication', 'BreadcrumbList']);
+    expect(ld[0].name).toBe('Orbit Synth');
+  }
+
+  // Named creator page: ProfilePage + BreadcrumbList.
+  const creatorRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/@adaorbit'));
+  expect(creatorRes.status).toBe(200);
+  expect(extractJsonLd(await creatorRes.text()).map((n) => n['@type'])).toEqual([
+    'ProfilePage',
+    'BreadcrumbList',
+  ]);
+
+  // Gamegrid (/gg): CollectionPage + ItemList + BreadcrumbList, pagination canonical, filtered noindex.
+  const ggRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/gg'));
+  expect(ggRes.status).toBe(200);
+  const ggHtml = await ggRes.text();
+  expect(ggHtml).toContain('rel="canonical" href="https://napplet.soy/gg"');
+  const ggLd = extractJsonLd(ggHtml);
+  expect(ggLd.map((n) => n['@type'])).toEqual(['CollectionPage', 'BreadcrumbList']);
+  expect((ggLd[0].mainEntity as Record<string, unknown>)['@type']).toBe('ItemList');
+
+  const ggPage2 = await ssrApp.fetch(new Request('http://127.0.0.1:3000/gg?page=2'));
+  expect(ggPage2.status).toBe(200);
+  expect(await ggPage2.text()).toContain('rel="canonical" href="https://napplet.soy/gg?page=2"');
+
+  for (const filteredGg of ['/gg?q=orbit', '/gg?section=featured']) {
+    const res = await ssrApp.fetch(new Request(`http://127.0.0.1:3000${filteredGg}`));
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('name="robots" content="noindex, follow"');
+    expect(html).not.toContain('rel="canonical"');
+  }
+
+  // About (/about): FAQPage + BreadcrumbList.
+  const aboutRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/about'));
+  expect(aboutRes.status).toBe(200);
+  const aboutLd = extractJsonLd(await aboutRes.text());
+  expect(aboutLd.map((n) => n['@type'])).toEqual(['FAQPage', 'BreadcrumbList']);
+  expect(Array.isArray(aboutLd[0].mainEntity)).toBe(true);
+
+  // Docs (/docs): TechArticle + SoftwareApplication + BreadcrumbList.
+  const docsRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/docs'));
+  expect(docsRes.status).toBe(200);
+  expect(extractJsonLd(await docsRes.text()).map((n) => n['@type'])).toEqual([
+    'TechArticle',
+    'SoftwareApplication',
+    'BreadcrumbList',
+  ]);
+
+  // Noindex routes: /studio, /studio-connect, /r/$snapshot/source, /proposals/$proposal.
+  const studioRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/studio'));
+  expect(studioRes.status).toBe(200);
+  const studioHtml = await studioRes.text();
+  expect(studioHtml).toContain('name="robots" content="noindex, nofollow"');
+  expect(studioHtml.match(/<h1\b/g)).toHaveLength(1);
+
+  const studioConnectRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/studio-connect'));
+  expect(studioConnectRes.status).toBe(200);
+  const studioConnectHtml = await studioConnectRes.text();
+  expect(studioConnectHtml).toContain('<title>Connect Studio — napplet.soy</title>');
+  expect(studioConnectHtml).toContain('name="robots" content="noindex, nofollow"');
+
+  const sourceRes = await ssrApp.fetch(
+    new Request(`http://127.0.0.1:3000/r/${snapshot.id}/source`),
+  );
+  expect(sourceRes.status).toBe(200);
+  const sourceHtml = await sourceRes.text();
+  expect(sourceHtml).toContain('<title>Source: Orbit Synth — napplet.soy</title>');
+  expect(sourceHtml).toContain('name="robots" content="noindex, follow"');
+  expect(sourceHtml).not.toContain('rel="canonical"');
+
+  const proposalRes = await ssrApp.fetch(new Request('http://127.0.0.1:3000/proposals/test-prop'));
+  expect(proposalRes.status).toBe(200);
+  const proposalHtml = await proposalRes.text();
+  expect(proposalHtml).toContain('name="robots" content="noindex, follow"');
+  expect(proposalHtml).not.toContain('rel="canonical"');
+});

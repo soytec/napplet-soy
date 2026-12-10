@@ -1,0 +1,15 @@
+{
+  "names": {
+    "_": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+    "napplet": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688"
+  },
+  "relays": {
+    "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688": [
+      "wss://relay.napplet.soy",
+      "wss://relay.primal.net",
+      "wss://relay.damus.io",
+      "wss://nos.lol",
+      "wss://relay.snort.social"
+    ]
+  }
+}

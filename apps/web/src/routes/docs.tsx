@@ -1,21 +1,49 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowUpRight, BookOpen } from 'lucide-react';
+import { OG_VERSION } from '@soytec/service-contracts/public-model';
 import { DocCommand } from '@/components/doc-command';
 import { createCommand } from '@/lib/creator-commands';
 import { SoyliBenefits, SoyliIdentity } from '@/components/soyli-intro';
 import { siteHead } from '@/lib/site-head';
+import release from '@/lib/soyli-release.json';
+import {
+  breadcrumbListJsonLd,
+  jsonLdScripts,
+  soyliSoftwareJsonLd,
+  techArticleJsonLd,
+} from '@/lib/json-ld';
 import discoveryRelays from '@soytec/runtime/nostr/discovery-relays.json';
 
 const description =
   'The napplet soyLI field guide: create, preview, publish and collaborate. Manage identities, preserve keys and choose where your work goes.';
 export const Route = createFileRoute('/docs')({
-  head: ({ match }) =>
-    siteHead(
-      match.context.clientPolicy.siteOrigin,
-      '/docs',
-      'soyLI documentation — napplet.soy',
-      description,
-    ),
+  head: ({ match }) => {
+    const origin = match.context.clientPolicy.siteOrigin;
+    const soyli = soyliSoftwareJsonLd({
+      origin,
+      version: release.version,
+      repository: release.repository,
+      url: `${origin}/create`,
+    });
+    return {
+      ...siteHead(origin, '/docs', 'soyLI documentation — napplet.soy', description),
+      scripts: jsonLdScripts(
+        techArticleJsonLd({
+          origin,
+          url: `${origin}/docs`,
+          headline: 'soyLI documentation — napplet.soy',
+          description,
+          image: `${origin}/api/og/site?v=${OG_VERSION}`,
+          about: soyli,
+        }),
+        soyli,
+        breadcrumbListJsonLd([
+          { name: 'Home', url: `${origin}/` },
+          { name: 'Documentation', url: `${origin}/docs` },
+        ]),
+      ),
+    };
+  },
   component: Documentation,
 });
 

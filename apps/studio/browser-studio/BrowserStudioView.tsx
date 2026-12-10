@@ -1068,7 +1068,7 @@ export function BrowserStudioView({
         aria-labelledby={`${uid}-settings-title`}
         {...({ closedby: 'any' } as Record<string, string>)}
       >
-        <h1 id={`${uid}-settings-title`}>Browser AI Settings (BYOK)</h1>
+        <h2 id={`${uid}-settings-title`}>Browser AI Settings (BYOK)</h2>
         <p className="browser-studio-hint">
           Keys stay in this browser and talk directly to your selected provider. Keys are never sent
           to napplet.soy servers.
@@ -1221,7 +1221,7 @@ export function BrowserStudioView({
         aria-labelledby={`${uid}-remix-title`}
         {...({ closedby: 'any' } as Record<string, string>)}
       >
-        <h1 id={`${uid}-remix-title`}>Remix or Import Workspace</h1>
+        <h2 id={`${uid}-remix-title`}>Remix or Import Workspace</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1368,7 +1368,7 @@ export function BrowserStudioView({
         aria-labelledby={`${uid}-publish-title`}
         {...({ closedby: 'any' } as Record<string, string>)}
       >
-        <h1 id={`${uid}-publish-title`}>Publish Napplet Directly from Browser</h1>
+        <h2 id={`${uid}-publish-title`}>Publish Napplet Directly from Browser</h2>
         <div className="browser-studio-row">
           <p className="browser-studio-hint">
             {account?.pubkey
@@ -1547,7 +1547,7 @@ export function BrowserStudioView({
         aria-labelledby={`${uid}-propose-title`}
         {...({ closedby: 'any' } as Record<string, string>)}
       >
-        <h1 id={`${uid}-propose-title`}>Submit Forkless NIP-34 Proposal</h1>
+        <h2 id={`${uid}-propose-title`}>Submit Forkless NIP-34 Proposal</h2>
         <p className="browser-studio-hint">
           Signs kind 1618/1619 and pushes your committed checkpoint directly to upstream{' '}
           <code>refs/nostr/&lt;event-id&gt;</code> over CORS smart-HTTP.

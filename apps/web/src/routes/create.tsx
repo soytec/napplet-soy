@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, stripSearchParams } from '@tanstack/react-router';
 import { WandSparkles, ArrowUpRight } from 'lucide-react';
 import { StarterCommand } from '@/components/starter-command';
 import release from '@/lib/soyli-release.json';
@@ -6,15 +6,33 @@ import { creatorSearch } from '@/lib/creator-search';
 import { SoyliIdentity } from '@/components/soyli-intro';
 import { siteHead } from '@/lib/site-head';
 import { StudioLink } from '@/components/studio-link';
+import { breadcrumbListJsonLd, jsonLdScripts, soyliSoftwareJsonLd } from '@/lib/json-ld';
 export const Route = createFileRoute('/create')({
   validateSearch: creatorSearch,
-  head: ({ match }) =>
-    siteHead(
-      match.context.clientPolicy.siteOrigin,
-      '/create',
-      'Create a napplet — napplet.soy',
-      'Create with browser Studio or soyLI and your own coding tools. Preview, remix and publish your napplet.',
-    ),
+  search: { middlewares: [stripSearchParams({ template: 'boilerplate' })] },
+  head: ({ match }) => {
+    const origin = match.context.clientPolicy.siteOrigin;
+    return {
+      ...siteHead(
+        origin,
+        '/create',
+        'Create a napplet — napplet.soy',
+        'Create with browser Studio or soyLI and your own coding tools. Preview, remix and publish your napplet.',
+      ),
+      scripts: jsonLdScripts(
+        soyliSoftwareJsonLd({
+          origin,
+          version: release.version,
+          repository: release.repository,
+          url: `${origin}/create`,
+        }),
+        breadcrumbListJsonLd([
+          { name: 'Home', url: `${origin}/` },
+          { name: 'Create', url: `${origin}/create` },
+        ]),
+      ),
+    };
+  },
   component: Create,
 });
 function Create() {
