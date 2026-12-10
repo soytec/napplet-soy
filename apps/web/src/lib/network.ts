@@ -12,22 +12,38 @@ export type ClientPolicy = {
   rules: { type: string; target: string }[];
   featured: { type: string; target: string }[];
 };
+function normalizeRelayUrls(urls: readonly string[]): string[] {
+  const result: string[] = [];
+  for (const raw of urls) {
+    try {
+      result.push(readRelayUrl(raw, [...urls], true));
+    } catch {
+      /* Drop malformed relay entries rather than failing default policy bootstrap. */
+    }
+  }
+  return [...new Set(result)];
+}
+
 let policy: ClientPolicy = {
-  relays: ['wss://relay.napplet.soy', ...defaults],
+  relays: normalizeRelayUrls(['wss://relay.napplet.soy', ...defaults]),
   blossom: ['https://blossom.napplet.soy'],
   rules: [],
   featured: [],
 };
 export function configureClient(value: ClientPolicy) {
-  policy = value;
+  policy = {
+    ...value,
+    relays: normalizeRelayUrls(value.relays),
+  };
 }
 export function network() {
   try {
     const saved = JSON.parse(localStorage.getItem('napplet:network') ?? 'null');
     if (saved) return validateNetwork(saved);
   } catch {}
-  return { relays: policy.relays, blossom: policy.blossom };
+  return { relays: normalizeRelayUrls(policy.relays), blossom: policy.blossom };
 }
+export { normalizeRelayUrls };
 export function validateNetwork(value: { relays: string[]; blossom: string[] }) {
   if (
     !Array.isArray(value.relays) ||

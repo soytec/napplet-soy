@@ -35,7 +35,7 @@ import {
 import type { StudioClient } from '../../../studio/local-client';
 import { browserIdentity } from '@/lib/browser-identity';
 import { cvmWalletPayments } from '@/lib/cvm-wallet-payments';
-import { network } from '@/lib/network';
+import { network, normalizeRelayUrls } from '@/lib/network';
 import { playback } from '@/lib/playback-coordinator';
 import { usePlayerPresentation } from '@/lib/use-player-presentation';
 import { useNostr } from './nostr-provider';
@@ -214,7 +214,7 @@ export function StudioDraftPreview({
           if (!response.ok) return undefined;
           return readBytes(response, MAX_RESOURCE_BYTES);
         },
-        relays: [...new Set([...network().relays, ...revision.relays])].slice(0, 8),
+        relays: normalizeRelayUrls([...network().relays, ...revision.relays]).slice(0, 8),
         actionRelays: network().relays,
         uploadServers: revision.uploadServers.length ? revision.uploadServers : network().blossom,
         title: revision.title || title,

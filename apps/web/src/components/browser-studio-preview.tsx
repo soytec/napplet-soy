@@ -20,7 +20,7 @@ import type { NappletTools } from '@soytec/runtime/webmcp/session';
 import type { BrowserStudioPreviewProps } from '../../../studio/browser-studio';
 import { browserIdentity } from '../lib/browser-identity';
 import { cvmWalletPayments } from '../lib/cvm-wallet-payments';
-import { network } from '../lib/network';
+import { network, normalizeRelayUrls } from '../lib/network';
 import { playback } from '../lib/playback-coordinator';
 import { usePlayerPresentation } from '../lib/use-player-presentation';
 import { useNostr } from './nostr-provider';
@@ -153,7 +153,7 @@ export function BrowserStudioPreview({
       if (!node || !artifact || !activeDoc) return;
       const cfg = latest.current;
       const configured = network();
-      const mergedRelays = [...new Set([...cfg.relays, ...configured.relays])].slice(0, 8);
+      const mergedRelays = normalizeRelayUrls([...cfg.relays, ...configured.relays]).slice(0, 8);
       const mergedBlossom = [...new Set([...cfg.blossomServers, ...configured.blossom])].slice(
         0,
         8,
