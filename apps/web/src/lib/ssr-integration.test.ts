@@ -404,7 +404,7 @@ test('stateless SSR renders catalog (/), detail (/n, /r, /a), profile (/p), /cre
   const createRes = await fetchSsr('/create');
   expect(createRes.status).toBe(200);
   const createHtml = await createRes.text();
-  expect(createHtml).toContain('https://github.com/soytec/soyli/releases/download/soyli-v0.36.1/');
+  expect(createHtml).toContain('https://github.com/soytec/soyli/releases/download/soyli-v0.37.0/');
   expect(createHtml).not.toContain('github.com/soytec/napplet-soy/releases');
 
   const studioRes = await fetchSsr('/studio');
@@ -489,6 +489,28 @@ test('production server.ts rejects NUL-byte and malformed percent-encoded paths 
     expect(installScript).toContain(`version=${soyliRelease.version}\n`);
     expect(installScript).toContain(
       `base="https://github.com/${soyliRelease.repository}/releases/download/soyli-v$version"`,
+    );
+
+    const homeRes = await fetch(`http://127.0.0.1:${port}/`);
+    expect(homeRes.status).toBe(200);
+    expect(homeRes.headers.get('content-security-policy')).toBe(
+      "frame-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    );
+    const detailRes = await fetch(`http://127.0.0.1:${port}/n/${naddr}`);
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.headers.get('content-security-policy')).toBe(
+      "frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    );
+    const detailHtml = await detailRes.text();
+    const cspMetaIdx = detailHtml.indexOf(
+      '<meta http-equiv="Content-Security-Policy" content="frame-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;self&#x27;"',
+    );
+    expect(cspMetaIdx).toBeGreaterThan(-1);
+    expect(cspMetaIdx).toBeLessThan(detailHtml.indexOf('<script'));
+    const playRes = await fetch(`http://127.0.0.1:${port}/n/${naddr}/play`);
+    expect(playRes.status).toBe(200);
+    expect(playRes.headers.get('content-security-policy')).toBe(
+      "frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
     );
 
     for (const badPath of ['/%00', '/assets/%00foo', '/%ZZ']) {

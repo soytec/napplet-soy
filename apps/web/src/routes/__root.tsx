@@ -1,6 +1,6 @@
 import { getClientPolicy } from '@/lib/client-policy.functions';
 import { configureClient } from '@/lib/network';
-import { createRootRoute, HeadContent, Link, Outlet, Scripts } from '@tanstack/react-router';
+import { createRootRoute, HeadContent, Link, Outlet, Scripts, useLocation } from '@tanstack/react-router';
 import { NostrProvider } from '@/components/nostr-provider';
 import { IntentLauncher } from '@/components/intent-launcher';
 import { Shell } from '@/components/shell';
@@ -22,15 +22,6 @@ export const Route = createRootRoute({
       ...(match.context.clientPolicy
         ? siteHead(match.context.clientPolicy.siteOrigin).meta
         : [{ title: 'napplet.soy' }]),
-      {
-        // CSP checks every navigation of a child frame against this page's
-        // frame-src, including one a napplet starts itself before its first load,
-        // when NIP-5D replacement evidence cannot fire. srcdoc napplets need no
-        // source; 'self' serves the collaboration story. Never allow blob: or
-        // data:, which a napplet can mint to run unverified code without its CSP.
-        httpEquiv: 'Content-Security-Policy',
-        content: `frame-src 'self'${import.meta.env.DEV ? ' http://127.0.0.1:*' : ''}; object-src 'none'; base-uri 'self'`,
-      },
     ],
     links: [
       { rel: 'stylesheet', href: styles },
@@ -56,11 +47,16 @@ export const Route = createRootRoute({
 });
 function Root() {
   const { clientPolicy } = Route.useRouteContext();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const frameSrc = pathname === '/' ? "'self'" : "'none'";
+  const pageCsp = `frame-src ${frameSrc}${import.meta.env.DEV ? ' http://127.0.0.1:*' : ''}; object-src 'none'; base-uri 'self'`;
   // Hydration reuses SSR context without rerunning beforeLoad. Configure before any child reads.
   if (typeof window !== 'undefined') configureClient(clientPolicy);
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* First element in <head>: mirrors the HTTP frame-src lock in dev/SSR before any script runs. */}
+        <meta httpEquiv="Content-Security-Policy" content={pageCsp} />
         {/* The SSR function body and minified client body differ; the pre-paint script runs once. */}
         <script
           suppressHydrationWarning
