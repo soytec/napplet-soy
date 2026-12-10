@@ -83,13 +83,6 @@ export function NetworkSettings() {
         </Link>
       </aside>
       <MultiplayerSettings />
-      <aside className="manage-wallet-note">
-        <h3>FIPS resources</h3>
-        <p>View peer connections, approved resource roots and the resource access setting.</p>
-        <Link to="/manage" hash="fips">
-          Open the FIPS dashboard ↗
-        </Link>
-      </aside>
     </section>
   );
 }

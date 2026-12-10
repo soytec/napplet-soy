@@ -305,8 +305,6 @@ export function BrowserStudioView({
     }
   }, []);
 
-  const enableMouseCapture = Boolean(Preview);
-
   const runCompile = useCallback(
     async (ws: BrowserStudioWorkspace) => {
       setCompileError('');
@@ -314,7 +312,7 @@ export function BrowserStudioView({
       const compiled = await ws.compile(undefined, (verifiedHtml) => {
         const config = declaredConfig(verifiedHtml);
         declarationRef.current = config;
-        return nappletPrelude(shim, config, undefined, enableMouseCapture);
+        return nappletPrelude(shim, config);
       });
       if (compiled.ok) {
         setDeclaration(declarationRef.current);
@@ -326,7 +324,7 @@ export function BrowserStudioView({
       }
       return compiled;
     },
-    [enableMouseCapture],
+    [],
   );
 
   // Initialize workspace in IndexedDB (seed starter automatically if empty).

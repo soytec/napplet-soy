@@ -169,7 +169,7 @@ export function StudioDraftPreview({
       let config: ReturnType<typeof declaredConfig> = {};
       const html = await verifiedDocument(bytes, info.artifactHash, (verifiedHtml) => {
         config = declaredConfig(verifiedHtml);
-        return nappletPrelude(shim, config, undefined, true);
+        return nappletPrelude(shim, config);
       });
       if (!controller.signal.aborted) {
         declaration.current = config;
@@ -204,7 +204,6 @@ export function StudioDraftPreview({
         escape: () => escapeCurrent.current(),
         theme: shellTheme,
         frame: node,
-        mouseSurface: node.parentElement ?? undefined,
         identity: revision.hostIdentity,
         manifestId: revision.id,
         servers: [...revision.servers, ...network().blossom],

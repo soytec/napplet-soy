@@ -1,5 +1,5 @@
 import type { AdminAccess } from '../lib/admin-client';
-import { lazy, Suspense, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 import { CreatorLink } from './creator-link';
@@ -25,13 +25,8 @@ import { useStudio } from './studio-provider';
 import { IntentHandlerSettings } from './intent-handler-settings';
 import { WebmcpSwitch } from './webmcp-switch';
 import { WalletSwitch } from './wallet/wallet-access';
-import { FipsIndicator } from './fips-indicator';
 
 import { WorkDot } from './work-provider';
-
-const FipsDashboard = lazy(() =>
-  import('./fips-dashboard').then((module) => ({ default: module.FipsDashboard })),
-);
 
 export function StudioConnectionsSetting({
   mode,
@@ -83,7 +78,6 @@ export function IdentityMenu({
   const [secret, setSecret] = useState('');
   const [password, setPassword] = useState('');
   const [showBackup, setShowBackup] = useState(false);
-  const [inspectFips, setInspectFips] = useState(false);
   const [relay, setRelay] = useState(defaultSignerRelays[0]);
   const [showRelay, setShowRelay] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -593,13 +587,6 @@ export function IdentityMenu({
       {!busy && (
         <section className="identity-settings" aria-label="App settings">
           <h3>Settings</h3>
-          <FipsIndicator
-            onNavigate={() => changeOpen(false)}
-            onInspect={() => {
-              changeOpen(false);
-              setInspectFips(true);
-            }}
-          />
           {studio.client && (
             <StudioConnectionsSetting
               mode={studio.client.mode}
@@ -639,21 +626,6 @@ export function IdentityMenu({
           </PopoverContent>
         )}
       </Popover>
-      <Dialog open={inspectFips} onOpenChange={setInspectFips}>
-        <DialogContent
-          className="fips-dashboard-dialog"
-          aria-describedby={undefined}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            document.getElementById('identity-button')?.focus({ preventScroll: true });
-          }}
-        >
-          <DialogTitle className="sr-only">Inspect FIPS connections</DialogTitle>
-          <Suspense fallback={<p role="status">Loading FIPS connections…</p>}>
-            <FipsDashboard />
-          </Suspense>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

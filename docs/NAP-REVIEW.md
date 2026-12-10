@@ -1,5 +1,16 @@
 # NAP concepts and expansion review
 
+## NIP-5D `66f6f1b` security audit and retirement of FIPS / `soyMouse` — 2026-12-10 (`0.37.0`)
+
+Authority advances from `c041f84` to NIP-5D PR 2303 head
+`66f6f1b61f792e502f2b7dee2ab7cdb583fe21f9` (`@soytec/runtime@0.37.0`, profile
+`space-playback-10-nip5d-hardened`). Host pages enforce HTTP `Content-Security-Policy`
+(`frame-src 'none'` on all player routes, `'self'` only on `/`, plus `frame-ancestors 'none'`)
+and mirror `<meta http-equiv="Content-Security-Policy">` as the first element in `<head>`.
+Experimental FIPS UI/runtime (`soy.fips/1`) and `window.napplet.soyMouse` (`soy.mouse/1`)
+are retired. `@napplet/shim` remains pinned at `0.35.0` with a single-use `NappletShimPrelude`
+patch.
+
 ## Experimental NAP-LLM reference — not deployed
 
 The optional [NAP-LLM draft](proposals/NAP-LLM.md) and [reference implementation](LLM.md)
@@ -706,22 +717,9 @@ Graph edges distinguish signed merge claims from verified Git ancestry. This sou
 review is not independent interoperability certification. Deployment verification
 is recorded in [DEPLOYMENT.md](DEPLOYMENT.md#most-recent-application-deployment--contribution-graph-2026-10-25).
 
-## Experimental FIPS resource profile — 2026-11-10, not deployed
+## Experimental FIPS resource profile — 2026-11-10 (retired in `0.37.0`)
 
-[Contract mapping and evidence](FIPS-RESOURCES.md) records the shared web/soyLI
-implementation of `soy.fips/1`, with a matching injected binding and network-free
-application adapter. OUTBOX remains the standard discovery surface. The installed
-RESOURCE Blob/`requests` binding remains unchanged; current PR 80's base64/`urls`
-text is not silently adopted. MESH PR 122 does not provide public blob bodies or
-Atlas operation RPC. Exact compatible pins and remaining standardization gaps
-are in that mapping. No new standard NAP name or manifest domain is advertised.
-
-Public roots/providers require shell approval without login; verified descendant
-reads and root-pinned Atlas v1 operations use separate permissions. Opaque frames,
-private ports, equal publisher policy and existing NIP-5D identity remain intact.
-Frame/account changes revoke grants, transport identities and cached authority.
-The Atlas companion imports no dormant direct-network implementation. This is
-experimental source integration, not independent-shell conformance or rollout.
+Retired in `0.37.0` (removed FIPS dashboard, account-menu indicator, CSS, docs, and runtime dependencies). Standard `NAP-RESOURCE` and `OUTBOX` remain unchanged.
 
 ## WebRTC #145 review — 2026-11-11
 

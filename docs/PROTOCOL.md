@@ -1,5 +1,15 @@
 # Napplet interoperability and publishing contract
 
+## NIP-5D security hardening and FIPS / soyMouse retirement — 2026-12-10 (`0.37.0`)
+
+Transport, Identity, CSP, and Security Considerations follow NIP-5D
+[nostr-protocol/nips PR 2303 at `66f6f1b`](https://github.com/dskvr/nips/blob/66f6f1b61f792e502f2b7dee2ab7cdb583fe21f9/5D.md)
+(runtime profile `space-playback-10-nip5d-hardened`) via `@soytec/runtime@0.37.0`.
+
+- **Host-page HTTP CSP (`apps/web/server.ts`, `apps/web/src/routes/__root.tsx`):** Player routes emit HTTP `Content-Security-Policy: frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'` (the landing route `/` uses `frame-src 'self'` solely for `/story/index.html`), mirrored as the first `<meta http-equiv="Content-Security-Policy">` element in `<head>`.
+- **Runtime hardening (`@soytec/runtime@0.37.0`):** Static HTML admission rejects nested browsing context elements and disallowed `<link>` resource hints (`dns-prefetch`, `preconnect`, `prerender`); injected realm locks guard DOM factories, `DOMParser`, `<link rel>`, `XSLTProcessor`, and HTML sinks under Trusted Types (`require-trusted-types-for 'script'; trusted-types default`) with non-TT sink fallbacks; `host.ts` revokes on `contentWindow.length > 0` (`nested-context`), closes rejected `event.ports`, and forbids reusing bound `MessagePort` instances.
+- **Retired extensions:** Experimental `soy.fips/1` (FIPS dashboard, menu indicator, settings, and runtime dependencies) and `soy.mouse/1` (`window.napplet.soyMouse`) are removed.
+
 ## Experimental NAP-LLM reference — not deployed
 
 The optional [NAP-LLM draft](proposals/NAP-LLM.md) and [reference implementation](LLM.md)
@@ -536,22 +546,11 @@ recipient discovery are reused. Pending invoice recovery recognizes proposal
 roots/updates and preserves existing address-scoped payments. No automatic split
 payments, Git-author payment inference or napplet-frame wallet access is added.
 
-## Experimental FIPS resource profile — 2026-11-10, not deployed
+## Experimental FIPS resource profile — 2026-11-10 (retired in `0.37.0`)
 
-[Contract mapping and evidence](FIPS-RESOURCES.md) records the shared web/soyLI
-implementation of `soy.fips/1`, with a matching injected binding and network-free
-application adapter. OUTBOX remains the standard discovery surface. The installed
-RESOURCE Blob/`requests` binding remains unchanged; current PR 80's base64/`urls`
-text is not silently adopted. MESH PR 122 does not provide public blob bodies or
-Atlas operation RPC. Exact compatible pins and remaining standardization gaps
-are in that mapping. No new standard NAP name or manifest domain is advertised.
-
-Public roots/providers require shell approval without login; verified descendant
-reads and root-pinned Atlas v1 operations use separate permissions. Opaque frames,
-private ports, equal publisher policy and existing NIP-5D identity remain intact.
-Frame/account changes revoke grants, transport identities and cached authority.
-The Atlas companion imports no dormant direct-network implementation. This is
-experimental source integration, not independent-shell conformance or rollout.
+The experimental `soy.fips/1` browser resource profile, dashboard, account-menu
+indicator, and `@fips/*` / `@hashtree/core` dependencies were removed in `0.37.0`.
+Standard `NAP-RESOURCE` (`data:`, `https:`, `blossom:`) and `OUTBOX` remain supported.
 
 ## WebRTC delivery proposal update — 2026-11-11
 

@@ -86,18 +86,36 @@ const server = Bun.serve({
     ) {
       const file = Bun.file(filePath);
       if (await file.exists()) {
-        return staticFileResponse(
+        const response = staticFileResponse(
           request,
           file,
           path.startsWith('/assets/')
             ? 'public, max-age=31536000, immutable'
             : 'public, max-age=300',
         );
+        if (path === '/story/index.html') {
+          response.headers.set(
+            'Content-Security-Policy',
+            "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+          );
+        }
+        return response;
       }
     }
     const response = await app.fetch(request);
     response.headers.set('X-Content-Type-Options', 'nosniff');
     response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.toLowerCase().includes('text/html')) {
+      // Lock child-frame navigation at the HTTP layer (NIP-5D / kehto/web#382).
+      // Only the landing page frames the same-origin /story/index.html showcase;
+      // every player route denies all framed URL navigations (`srcdoc` is unaffected).
+      const frameSrc = path === '/' ? "'self'" : "'none'";
+      response.headers.set(
+        'Content-Security-Policy',
+        `frame-src ${frameSrc}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`,
+      );
+    }
     return response;
   },
   error() {

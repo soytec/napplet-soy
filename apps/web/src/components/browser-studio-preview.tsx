@@ -166,7 +166,6 @@ export function BrowserStudioPreview({
         escape: () => escapeCurrent.current(),
         theme: shellTheme,
         frame: node,
-        mouseSurface: node.parentElement ?? undefined,
         identity: `browser-studio:${workspaceId}`,
         manifestId: artifact.artifactHash,
         servers: mergedBlossom,
