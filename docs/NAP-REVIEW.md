@@ -1,5 +1,18 @@
 # NAP concepts and expansion review
 
+## `@napplet/shim@0.43.1`, NAP-COUNT, and capability visibility — 2026-12-10 (`0.38.0`)
+
+Packages advance to `@soytec/runtime@0.38.0` / `@soytec/protocol@0.38.0` /
+`@soytec/service-contracts@0.1.4` (runtime profile `space-playback-11-shim-043`) with
+**`@napplet/shim@0.43.1`**, **`@napplet/core@0.46.0`**, and **`@napplet/nap@0.45.1`**.
+NIP-5D `66f6f1b` security hardening (host CSP, static admission markup scan, Trusted Types
+`default` + realm lock, `nested-context` revocation, single-use `boundPorts`, zero FIPS/soyMouse)
+is preserved intact.
+
+- **Upstreamed shim behavior:** `NappletShimPrelude` self-deletion, `webrtc.sendBytes`, and `llm.delta` block deltas moved upstream into `@napplet/shim@0.43.1`, reducing the local shim patch to port/event intrinsic capture, pre-aborted `llm.generate` short-circuiting, and the `soy.webmcp/1` `toolProfile` hook.
+- **Added domain (`count`):** Implemented `count.query` (NIP-45 `COUNT`), bringing `RUNTIME_DOMAINS` to 21 domains and exporting `DOMAIN_METADATA` + `describeDomain(id)` for shared capability UI visibility. Deferred domains (`inc`, `dm`, `ble`, `serial`, `torrent`, `soulseek`, `notify`, `blossom`, `navigation`, `catalog`, `value`, `neighbor`, retired `mesh`) remain unimplemented and visibly marked as missing on cards, filters, and detail pages.
+- **Outbox/Relay bounds & wire alignment:** Expanded `PlaybackNostr` `limit` (`0..5000`, `0` live-only) and `timeoutMs` (`<=30000`) with debounced post-EOSE grace (fixing Report Globe monitor reads and live stream), updated `resource` to padded base64 + `bytesMany(urls)` + BUD-10, updated `cvm.registry` to `CvmRegistrySelector` with bare-string fallback, and added `media.session.ended`.
+
 ## NIP-5D `66f6f1b` security audit and retirement of FIPS / `soyMouse` — 2026-12-10 (`0.37.0`)
 
 Authority advances from `c041f84` to NIP-5D PR 2303 head

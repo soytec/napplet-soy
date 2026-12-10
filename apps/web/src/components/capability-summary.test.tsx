@@ -170,6 +170,7 @@ describe('GalleryFilters', () => {
           archetypes: [{ value: 'tool', count: 5 }],
           intents: [{ value: 'napplet:demo/open', count: 2 }],
           requiredDomains: [
+            { value: 'count', count: 4 },
             { value: 'inc', count: 20 },
             { value: 'outbox', count: 105 },
           ],
@@ -184,6 +185,8 @@ describe('GalleryFilters', () => {
     );
     expect(html).toContain('inc (20 · missing here)');
     expect(html).toContain('neighbor (4 · missing here)');
+    expect(html).toContain('count (4)');
+    expect(html).not.toContain('count (4 · missing here)');
     expect(html).toContain('outbox (105)');
     expect(html).toContain('theme (211)');
     expect(html).not.toContain('outbox (105 · missing here)');
