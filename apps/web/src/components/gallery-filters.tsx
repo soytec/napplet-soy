@@ -1,30 +1,40 @@
 import type { GallerySearch } from '@soytec/protocol';
 import type { DiscoveryFacets } from '@soytec/protocol/topics';
+import { isDomainSupported } from '../lib/capabilities';
 
 const advanced = [
-  ['intent', 'intents', 'Accepted intent'],
-  ['requiredDomain', 'requiredDomains', 'Required capability'],
-  ['optionalDomain', 'optionalDomains', 'Optional integration'],
+  ['intent', 'intents', 'Accepted intent', false],
+  ['requiredDomain', 'requiredDomains', 'Required capability', true],
+  ['optionalDomain', 'optionalDomains', 'Optional integration', true],
 ] as const;
+
+function optionLabel(value: string, count: number, annotateSupport: boolean): string {
+  if (annotateSupport && !isDomainSupported(value)) {
+    return `${value} (${count} · missing here)`;
+  }
+  return `${value} (${count})`;
+}
 
 function Options({
   options,
   selected,
   any,
+  annotateSupport = false,
 }: {
   options: DiscoveryFacets['archetypes'];
   selected: string;
   any: string;
+  annotateSupport?: boolean;
 }) {
   return (
     <>
       <option value="">{any}</option>
       {selected && !options.some(({ value }) => value === selected) && (
-        <option value={selected}>{selected} (0)</option>
+        <option value={selected}>{optionLabel(selected, 0, annotateSupport)}</option>
       )}
       {options.map(({ value, count }) => (
         <option key={value} value={value}>
-          {value} ({count})
+          {optionLabel(value, count, annotateSupport)}
         </option>
       ))}
     </>
@@ -74,7 +84,7 @@ export function GalleryFilters({
       <details className="gallery-filters" open={count > 0 || undefined}>
         <summary>More filters{count > 0 && <span>{count} active</span>}</summary>
         <div className="gallery-filter-fields">
-          {advanced.map(([field, group, label]) => (
+          {advanced.map(([field, group, label, annotateSupport]) => (
             <label key={field}>
               <span>{label}</span>
               <select
@@ -82,7 +92,12 @@ export function GalleryFilters({
                 value={search[field] ?? ''}
                 onChange={(event) => update({ [field]: event.target.value || undefined })}
               >
-                <Options options={facets[group]} selected={search[field] ?? ''} any="Any" />
+                <Options
+                  options={facets[group]}
+                  selected={search[field] ?? ''}
+                  any="Any"
+                  annotateSupport={annotateSupport}
+                />
               </select>
             </label>
           ))}

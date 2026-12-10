@@ -10,6 +10,7 @@ import { CardShare } from './card-share';
 import { SaveButton } from './saved-napplets';
 import { CardJoinRoom } from './playing-now';
 import { shareMedia } from '@soytec/service-contracts/share-note';
+import { CardCapabilities } from './capability-summary';
 import { CreatorLink } from './creator-link';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { NappletCard as Card } from '@soytec/service-contracts/catalog';
@@ -153,21 +154,13 @@ export function NappletCard({
       {external && <CardJoinRoom napplet={napplet} />}
       <div className={`card-meta${external ? ' public-meta' : ''}`}>
         <CreatorLink pubkey={napplet.pubkey} />
-        <span>
-          {external ? (
-            <span className={playable ? 'compatibility-ready' : 'compatibility-missing'}>
-              {playable
-                ? 'Ready to play'
-                : napplet.availability === 'host-required'
-                  ? 'Needs more capabilities'
-                  : 'Download unavailable'}
-            </span>
-          ) : (
-            <>
-              {(napplet.bytes / 1024).toFixed(1)} KB <span className="meta-dot">·</span> open source
-            </>
-          )}
-        </span>
+        {external ? (
+          <CardCapabilities napplet={napplet} detailLink={link} origin={origin} />
+        ) : (
+          <span>
+            {(napplet.bytes / 1024).toFixed(1)} KB <span className="meta-dot">·</span> open source
+          </span>
+        )}
       </div>
       {external ? (
         <GalleryCardSocial napplet={napplet}>{share}</GalleryCardSocial>

@@ -193,6 +193,8 @@ function GameCard({
             <>
               <kbd>A</kbd> Play <small>Start / Select · Menu</small>
             </>
+          ) : napplet.availability === 'host-required' ? (
+            'Missing capabilities'
           ) : (
             'Currently unavailable'
           )}

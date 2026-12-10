@@ -1577,7 +1577,7 @@ pre:focus-visible {
   .card-heading {
     font-size: 13px;
   }
-  .card-meta > span {
+  .card-meta:not(.public-meta) > span {
     display: none;
   }
   .card-meta {

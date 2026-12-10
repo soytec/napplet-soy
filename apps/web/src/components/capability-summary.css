@@ -1,0 +1,635 @@
+/* Capability visibility for cards (compact on-demand popover) and detail pages. */
+
+.card-capabilities {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.card-cap-status,
+.card-cap-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.card-cap-status {
+  padding: 2px 0;
+}
+
+.card-cap-trigger {
+  min-block-size: 24px;
+  min-inline-size: 24px;
+  padding: 2px 7px;
+  margin-block: -3px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition:
+    background-color 140ms,
+    border-color 140ms,
+    color 140ms;
+}
+
+.card-cap-trigger > span:not(.sr-only) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-cap-trigger svg,
+.card-cap-status svg {
+  flex-shrink: 0;
+}
+
+.card-cap-chevron {
+  opacity: 0.72;
+  transition: transform 140ms;
+}
+
+.card-cap-trigger[aria-expanded='true'] .card-cap-chevron {
+  transform: rotate(180deg);
+}
+
+.card-cap-ready {
+  color: var(--mint);
+}
+
+.card-cap-trigger.card-cap-ready {
+  padding-inline: 5px;
+}
+
+.card-cap-trigger.card-cap-ready:hover,
+.card-cap-trigger.card-cap-ready[aria-expanded='true'] {
+  background: var(--tint-mint);
+  border-color: var(--subtle-border);
+}
+
+.card-cap-missing-optional {
+  color: var(--warning);
+}
+
+.card-cap-trigger.card-cap-missing-optional {
+  background: var(--warning-surface);
+  border: 1px dashed var(--warning-border);
+}
+
+.card-cap-trigger.card-cap-missing-optional:hover,
+.card-cap-trigger.card-cap-missing-optional[aria-expanded='true'] {
+  border-style: solid;
+}
+
+.card-cap-missing-required {
+  color: var(--destructive);
+}
+
+.card-cap-trigger.card-cap-missing-required {
+  background: var(--error-surface);
+  border: 1px solid var(--destructive);
+  font-weight: 600;
+}
+
+.card-cap-unavailable {
+  color: var(--muted-foreground);
+}
+
+.card-cap-trigger.card-cap-unavailable {
+  background: var(--muted);
+  border: 1px solid var(--subtle-border);
+}
+
+.card-cap-trigger:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .card-cap-trigger {
+    min-block-size: 36px;
+    padding-inline: 10px;
+  }
+}
+
+/* Native top-layer popover; anchor positioning is progressively enhanced inside @supports. */
+.card-cap-popover {
+  width: min(20rem, calc(100vw - 24px));
+  max-height: min(24rem, calc(100dvh - 32px));
+  overflow-y: auto;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 14px 36px var(--shadow);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+@supports (position-area: block-end) {
+  .card-cap-popover {
+    inset: auto;
+    margin: 0;
+    margin-block: 6px;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not selector(:popover-open) {
+  .card-cap-popover:not(.is-fallback-open) {
+    display: none;
+  }
+  .card-cap-popover.is-fallback-open {
+    display: block;
+    position: fixed;
+    inset: auto 12px 12px auto;
+    z-index: 60;
+  }
+}
+
+.card-cap-popover-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--subtle-border);
+}
+
+.card-cap-popover-head strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card-cap-popover-summary {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.card-cap-popover-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.card-cap-group {
+  margin-top: 10px;
+}
+
+.card-cap-group-label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.card-cap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.cap-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--subtle-border);
+  background: var(--background);
+}
+
+.cap-item-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cap-item-id code {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.cap-item-state {
+  font-family: var(--mono);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.cap-item.is-supported {
+  background: var(--tint-mint);
+  border-color: var(--subtle-border);
+}
+
+.cap-item.is-supported .cap-item-id svg,
+.cap-item.is-supported .cap-item-state {
+  color: var(--mint);
+}
+
+.cap-item.is-missing-required {
+  background: var(--error-surface);
+  border-color: var(--destructive);
+}
+
+.cap-item.is-missing-required .cap-item-id svg,
+.cap-item.is-missing-required .cap-item-state {
+  color: var(--destructive);
+  font-weight: 600;
+}
+
+.cap-item.is-missing-optional {
+  background: var(--warning-surface);
+  border: 1px dashed var(--warning-border);
+}
+
+.cap-item.is-missing-optional .cap-item-id svg,
+.cap-item.is-missing-optional .cap-item-state {
+  color: var(--warning);
+}
+
+.card-cap-popover-foot {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid var(--subtle-border);
+}
+
+.card-cap-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 24px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.card-cap-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Detail page: summary jump + full capability & integration section */
+
+.public-preview-caps-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.detail-caps-jump {
+  color: var(--primary);
+  font-weight: 500;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.detail-capabilities {
+  margin: 0 0 32px;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  scroll-margin-top: 24px;
+}
+
+.detail-capabilities-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.detail-capabilities-head h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.detail-capabilities-head p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.detail-cap-overall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.detail-cap-overall.card-cap-ready {
+  background: var(--tint-mint);
+  border: 1px solid var(--subtle-border);
+}
+
+.detail-cap-overall.card-cap-missing-optional {
+  background: var(--warning-surface);
+  border: 1px dashed var(--warning-border);
+}
+
+.detail-cap-overall.card-cap-missing-required {
+  background: var(--error-surface);
+  border: 1px solid var(--destructive);
+}
+
+.detail-capabilities-empty {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.detail-capabilities-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.detail-cap-group {
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid var(--subtle-border);
+  border-radius: 9px;
+  background: var(--background);
+}
+
+.detail-cap-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.detail-cap-group-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detail-cap-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.detail-cap-none {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.detail-cap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.detail-cap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--subtle-border);
+  border-radius: 8px;
+  background: var(--card);
+  transition:
+    background-color 140ms,
+    border-color 140ms;
+}
+
+.detail-cap-row:hover {
+  border-color: var(--border);
+  background: var(--accent);
+}
+
+.detail-cap-row:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 2px;
+}
+
+.detail-cap-row-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.detail-cap-icon {
+  display: inline-grid;
+  place-items: center;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.detail-cap-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.detail-cap-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.detail-cap-name code {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detail-cap-label {
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+.detail-cap-desc {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.detail-cap-status {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.detail-cap-row.is-supported .detail-cap-icon {
+  color: var(--mint);
+}
+
+.detail-cap-row.is-supported .detail-cap-status {
+  background: var(--tint-mint);
+  color: var(--mint);
+}
+
+.detail-cap-row.is-missing-required {
+  background: var(--error-surface);
+  border-color: var(--destructive);
+  border-inline-start-width: 3px;
+}
+
+.detail-cap-row.is-missing-required:hover {
+  background: var(--error-surface);
+}
+
+.detail-cap-row.is-missing-required .detail-cap-icon {
+  color: var(--destructive);
+}
+
+.detail-cap-row.is-missing-required .detail-cap-status {
+  background: var(--card);
+  color: var(--destructive);
+  border: 1px solid var(--destructive);
+}
+
+.detail-cap-row.is-missing-optional {
+  background: var(--warning-surface);
+  border: 1px dashed var(--warning-border);
+}
+
+.detail-cap-row.is-missing-optional:hover {
+  background: var(--warning-surface);
+  border-style: solid;
+}
+
+.detail-cap-row.is-missing-optional .detail-cap-icon {
+  color: var(--warning);
+}
+
+.detail-cap-row.is-missing-optional .detail-cap-status {
+  background: var(--card);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
+}
+
+.detail-cap-intents {
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--subtle-border);
+}
+
+.detail-intent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detail-intent-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--subtle-border);
+  border-radius: 7px;
+  background: var(--background);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.detail-intent-chip code {
+  font-family: var(--mono);
+  color: var(--foreground);
+}
+
+.detail-intent-params {
+  color: var(--muted-foreground);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.detail-intent-chip:hover {
+  background: var(--accent);
+  border-color: var(--border);
+}
+
+@media (max-width: 760px) {
+  .card-meta.public-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .card-meta.public-meta > .card-capabilities,
+  .card-meta.public-meta > .card-cap-status {
+    display: inline-flex;
+    max-width: 100%;
+  }
+  .detail-capabilities {
+    padding: 16px;
+  }
+  .detail-capabilities-groups {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .detail-cap-overall {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-cap-trigger,
+  .card-cap-chevron,
+  .detail-cap-row {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .card-cap-trigger,
+  .card-cap-popover,
+  .cap-item,
+  .detail-cap-overall,
+  .detail-cap-row,
+  .detail-cap-status,
+  .detail-intent-chip {
+    border: 1px solid ButtonBorder;
+  }
+  .cap-item.is-missing-required,
+  .detail-cap-row.is-missing-required {
+    border-inline-start: 3px solid CanvasText;
+  }
+}
