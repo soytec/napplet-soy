@@ -53,6 +53,11 @@ beforeAll(async () => {
         ['title', 'Orbit Synth'],
         ['x', artifactHash],
         ['t', 'music'],
+        ['R', 'outbox'],
+        ['R', 'storage'],
+        ['O', 'theme'],
+        ['O', 'inc'],
+        ['i', 'napplet:orbit-synth/open'],
         ['server', 'https://blossom.napplet.soy'],
         ['license', 'MIT'],
       ],
@@ -68,6 +73,11 @@ beforeAll(async () => {
         ['title', 'Orbit Synth'],
         ['x', artifactHash],
         ['t', 'music'],
+        ['R', 'outbox'],
+        ['R', 'storage'],
+        ['O', 'theme'],
+        ['O', 'inc'],
+        ['i', 'napplet:orbit-synth/open'],
         ['server', 'https://blossom.napplet.soy'],
         ['license', 'MIT'],
       ],
@@ -178,9 +188,15 @@ beforeAll(async () => {
             topics: [{ topic: 'music', count: 1 }],
             discovery: {
               archetypes: [],
-              intents: [],
-              requiredDomains: [],
-              optionalDomains: [],
+              intents: [{ value: 'napplet:orbit-synth/open', count: 1 }],
+              requiredDomains: [
+                { value: 'outbox', count: 1 },
+                { value: 'storage', count: 1 },
+              ],
+              optionalDomains: [
+                { value: 'inc', count: 1 },
+                { value: 'theme', count: 1 },
+              ],
             },
             unavailableCount: 0,
             featured: [publicEntry],
@@ -432,12 +448,17 @@ test('stateless SSR renders catalog (/), detail (/n, /r, /a), profile (/p), /cre
   const homeHtml = await home.text();
   expect(homeHtml).toContain('Orbit Synth');
   expect(homeHtml).toContain('A stateless SSR verification synth.');
+  expect(homeHtml).toContain('Ready · 1 opt. missing');
+  expect(homeHtml).toContain('inc (1 · missing here)');
 
   const detail = await fetchSsr(`/n/${naddr}`);
   expect(detail.status).toBe(200);
   const detailHtml = await detail.text();
   expect(detailHtml).toContain('Orbit Synth');
   expect(detailHtml).toContain(`/api/og/${manifest.id}`);
+  expect(detailHtml).toContain('id="capabilities"');
+  expect(detailHtml).toContain('Capabilities &amp; integrations');
+  expect(detailHtml).toContain('napplet:orbit-synth/open');
 
   const snapshotRes = await fetchSsr(`/r/${snapshot.id}`);
   expect(snapshotRes.status).toBe(200);

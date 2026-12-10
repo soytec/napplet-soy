@@ -17,9 +17,13 @@ import { NappletSocial } from './social-panel';
 import { RemixButton } from './remix-button';
 import { usePlayRoute } from '@/lib/use-play-route';
 import { publicDetailPath } from '@soytec/service-contracts/public-model';
+import { evaluateCapabilities } from '../lib/capabilities';
+import { DetailCapabilities, detailCapabilitySummaryText } from './capability-summary';
 
 export function Detail({ napplet, pinned = false }: { napplet: Napplet; pinned?: boolean }) {
   const play = usePlayRoute();
+  const activeManifest = pinned ? napplet.snapshot : napplet.current;
+  const capabilities = evaluateCapabilities({ manifest: activeManifest });
   const store = useEventStore();
   useEffect(() => {
     store.add(napplet.current);
@@ -104,8 +108,15 @@ export function Detail({ napplet, pinned = false }: { napplet: Napplet; pinned?:
                   {napplet.snapshot.id.slice(0, 12)}…
                 </Link>
               </div>
+              <div>
+                <span>Capabilities</span>
+                <a className="detail-caps-jump" href="#capabilities">
+                  {detailCapabilitySummaryText(capabilities)}
+                </a>
+              </div>
             </aside>
           </div>
+          <DetailCapabilities evaluation={capabilities} />
           <Genealogy manifest={pinned ? napplet.snapshot : napplet.current} />
           <SourceSection
             manifest={pinned ? napplet.snapshot : napplet.current}

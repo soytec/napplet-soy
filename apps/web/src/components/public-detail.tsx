@@ -19,7 +19,8 @@ import {
   publicPoster,
   type PublicNapplet,
 } from '@soytec/service-contracts/public-model';
-import { missingDomains } from '@soytec/runtime/capabilities';
+import { evaluateCapabilities } from '../lib/capabilities';
+import { DetailCapabilities, detailCapabilitySummaryText } from './capability-summary';
 import { NameButton } from './name-button';
 import { NappletSocial } from './social-panel';
 import { RemixButton } from './remix-button';
@@ -34,6 +35,7 @@ export function PublicDetail({
   pinned?: boolean;
 }) {
   const play = usePlayRoute();
+  const capabilities = evaluateCapabilities(napplet);
   const reference = pinned ? napplet.revisionId : (napplet.naddr ?? napplet.revisionId);
   // Relay hints may change during hydration; they do not create a new conversation.
   const scope = socialScope(napplet.manifest).key;
@@ -132,9 +134,14 @@ export function PublicDetail({
                 </h2>
                 <p>
                   {napplet.availability === 'host-required'
-                    ? `Not supported here yet: ${missingDomains(napplet.domains).join(', ')}.`
+                    ? `Not supported here yet: ${capabilities.missingRequired.join(', ')}.`
                     : 'Its download could not be verified from the listed servers. Please try again after the catalog refreshes.'}
                 </p>
+                {napplet.availability === 'host-required' && (
+                  <a className="public-preview-caps-link" href="#capabilities">
+                    Inspect all capabilities ↓
+                  </a>
+                )}
               </div>
             </div>
           )}
@@ -179,8 +186,15 @@ export function PublicDetail({
                     : `${(napplet.bytes / 1024).toFixed(1)} KB · single HTML`}
                 </strong>
               </div>
+              <div>
+                <span>Capabilities</span>
+                <a className="detail-caps-jump" href="#capabilities">
+                  {detailCapabilitySummaryText(capabilities)}
+                </a>
+              </div>
             </aside>
           </div>
+          <DetailCapabilities evaluation={capabilities} />
           <Genealogy manifest={napplet.manifest} />
           <SourceSection
             manifest={napplet.manifest}
