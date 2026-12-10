@@ -11,7 +11,7 @@ import {
   webIntentWorkspace,
 } from '@/lib/intent-workspace';
 import { shellTheme } from '@soytec/runtime/appearance';
-import { network, backendProvider } from '@/lib/network';
+import { network, backendProvider, normalizeRelayUrls } from '@/lib/network';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Copy, Expand, Minimize, Play, RotateCcw, Square } from 'lucide-react';
 import { playback } from '@/lib/playback-coordinator';
@@ -273,7 +273,7 @@ export function Player({
           declaration.current = config;
           setRelease({
             ...release,
-            relays: [...new Set([...network().relays, ...(napplet.relays ?? [])])].slice(0, 8),
+            relays: normalizeRelayUrls([...network().relays, ...(napplet.relays ?? [])]).slice(0, 8),
           });
           setDoc(html);
         }
