@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { RUNTIME_DOMAINS } from '@soytec/runtime/capabilities';
+import {
+  DOMAIN_METADATA as RUNTIME_DOMAIN_METADATA,
+  RUNTIME_DOMAINS,
+} from '@soytec/runtime/capabilities';
 import {
   capabilityFilterHref,
   cardCapabilityBadge,
   describeDomain,
+  DOMAIN_METADATA,
   evaluateCapabilities,
   intentFilterHref,
   isDomainSupported,
@@ -12,12 +16,22 @@ import {
 } from './capabilities';
 
 describe('capability evaluation', () => {
-  test('treats RUNTIME_DOMAINS as single source of truth for support status', () => {
+  test('delegates support status and metadata to @soytec/runtime/capabilities (including count)', () => {
+    expect(DOMAIN_METADATA).toBe(RUNTIME_DOMAIN_METADATA);
+    expect(RUNTIME_DOMAINS).toContain('count');
+    expect(isDomainSupported('count')).toBe(true);
+    expect(describeDomain('count')).toMatchObject({
+      id: 'count',
+      label: 'Count',
+      supported: true,
+    });
+
     for (const domain of RUNTIME_DOMAINS) {
       expect(isDomainSupported(domain)).toBe(true);
       const info = describeDomain(domain);
       expect(info.id).toBe(domain);
       expect(info.supported).toBe(true);
+      expect(info.summary.length).toBeGreaterThan(0);
     }
 
     expect(isDomainSupported('inc')).toBe(false);
@@ -25,7 +39,7 @@ describe('capability evaluation', () => {
     expect(describeDomain('future-custom-domain')).toEqual({
       id: 'future-custom-domain',
       label: 'future-custom-domain',
-      summary: null,
+      summary: 'Capability domain "future-custom-domain"',
       supported: false,
     });
   });

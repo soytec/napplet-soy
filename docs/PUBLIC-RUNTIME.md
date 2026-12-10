@@ -1,6 +1,18 @@
 # Napplet playback profile
 
-The 2026-11-02 source uses profile `space-playback-8` (not yet deployed/released).
+The 2026-12-10 release uses profile `space-playback-11-shim-043` via `@soytec/runtime@0.38.0`
+(`@napplet/shim@0.43.1`, `@napplet/nap@0.45.1`, `@napplet/core@0.46.0`). It retains all
+NIP-5D `66f6f1b` security hardening (`frame-src 'none'` on player routes, markup scan, Trusted Types
+realm lock, port-bound identity, single-use `boundPorts`, zero FIPS/`soyMouse`), adds `count`
+(`count.query`, NIP-45 `COUNT`; 21 supported `RUNTIME_DOMAINS`), widens `outbox`/`relay` playback
+bounds for large monitor queries (`limit: 0..5000`, `timeoutMs <= 30000`, live-only `limit: 0`,
+idle-debounced post-EOSE grace), updates `resource` (padded base64, `bytesMany(urls)`, BUD-10),
+`cvm.registry` (`CvmRegistrySelector` + bare-string compat), and `media.session.ended`, and exports
+`DOMAIN_METADATA` / `describeDomain` for card, detail, and filter capability visibility.
+
+Historical checkpoints below describe their dated scope:
+
+The 2026-11-02 source uses profile `space-playback-8`.
 Each napplet's identity is bound to the MessagePort from its bootstrap's single
 `napplet.hello`; replacement evidence closes the port, revokes every grant and
 removes the frame. See [PROTOCOL.md](PROTOCOL.md). The 2026-10-27 changes below
@@ -59,7 +71,7 @@ Fixtures and relay-imported napplets use the same manifest validator, capability
 
 Named/root manifests retain their existing author/address/build storage and settings scopes across the old-to-new manifest migration, computed from verified HTML bytes. Legacy snapshots keep their validated own-address sharing. New standalone snapshots have an independent author/event/build scope; their optional ancestry never grants parent saves, account backend bindings or social identity. New soyLI pinned URLs use the exact named manifest revision so that the named app keeps its scope. See [migration details](NIP5D-MIGRATION.md). The new protocol artifact identity is the raw SHA-256; the physical legacy-derived save key is a compatibility detail. Old fixture-only prototype saves remain unmigrated.
 
-The browser injects the published **@napplet/shim 0.35.0** prelude, with transitive **@napplet/nap 0.36.0** and **@napplet/core 0.37.0** pinned in the lockfile. Before it runs, the bootstrap removes the napplet realm's `RTC*` constructors. These are protocol bindings, not another catalog: discovery remains Applesauce queries against Nostr relays. The shim is loaded with the player route, not by executing an external script inside a napplet.
+The browser injects the published **@napplet/shim 0.43.1** prelude, with transitive **@napplet/nap 0.45.1** and **@napplet/core 0.46.0** pinned in the lockfile. Before it runs, the bootstrap removes the napplet realm's `RTC*` constructors and locks DOM/HTML sinks under Trusted Types. These are protocol bindings, not another catalog: discovery remains Applesauce queries against Nostr relays. The shim is loaded with the player route, not by executing an external script inside a napplet.
 
 The pinned global bundle includes a local dependency patch in
 `packages/runtime/patches`. It captures native port-send and message-data access
@@ -82,9 +94,10 @@ References: [NAP registry and web projection](https://github.com/napplet/naps), 
 | `identity` | Connected key, user NIP-65 relay preferences, profile, follows, public mute list                                     | Guest key is the empty string; extra list projections return explicit errors; no private lists or signer access                                                            |
 | `theme`    | Resolved shell colors; live `theme.changed` notifications                                                            | Light/Dark/Auto preference; napplets opt in to applying colors; no frame reload. See [appearance](APPEARANCE.md)                                                           |
 | `relay`    | Filtered query and live subscribe/close                                                                              | Guarded public WSS reads; signatures checked, duplicates removed, filters reapplied; scoped app-data and native map metadata/deletion with viewer consent; other writes/encryption denied |
-| `outbox` | getEvent/query/subscribe/close/resolveRelays and consented templates | Shared verified Applesauce store/loaders, reactive NIP-65 routing, strict complete fanout and specialized protections; [bounds](OUTBOX.md), [evidence](NAP-OUTBOX-PLAN.md) |
+| `outbox` | getEvent/query/subscribe/close/resolveRelays and consented templates | Shared verified Applesauce store/loaders, reactive NIP-65 routing, `limit` `0..5000` (`0` = live-only), `timeoutMs` up to `30000`, debounced post-EOSE grace, strict complete fanout and specialized protections; [bounds](OUTBOX.md), [evidence](NAP-OUTBOX-PLAN.md) |
+| `count` | Read-only NIP-45 `COUNT` (`count.query`) over host-allowed relays | 5s timeout, 400ms multi-relay grace, HLL merge / max fallback, refuses approximate-only when exact required (`approximate-unavailable`) |
 | `common`   | Public NIP-19 helpers including nrelay, profile/follows, follow/unfollow/react/report                                | Viewer signer and host approval for writes; signed native event targets only; no secret identifiers                                                                        |
-| `resource` | HTTPS and hash-verified Blossom bytes, ordered bulk responses, cancellation, scheme discovery                        | `data:` handled locally by upstream shim; no htree/nostr resolver; raw SVG/HTML/XML denied                                                                                 |
+| `resource` | HTTPS, BUD-10/legacy hash-verified Blossom, and host-decoded `data:` bytes (`blob` padded base64), ordered `bytesMany(urls)` bulk responses, cancellation, scheme discovery | Host-decoded `data:` under MIME policy; no htree/nostr resolver; raw SVG/HTML/XML denied |
 | `intent` | Verified handler discovery, exact conventions, chooser/defaults, attested delivery and cold-target launch | Source implemented/local verified; session queue only; acceptance is not a handled acknowledgement. See [limits](MAP-INTENTS.md) |
 | `link`     | HTTPS links presented in a host-owned confirmation                                                                   | User clicks to open; no automatic navigation                                                                                                                               |
 | `config`   | Static/runtime schemas, validated settings UI, snapshots/subscriptions, focused settings opening                     | Browser-local values scoped to author/address/build/account; session-only secrets; see [configuration limits](CONFIGURATION.md). Deployed 2026-09-14                       |

@@ -1,5 +1,18 @@
 # Napplet interoperability and publishing contract
 
+## `@napplet/shim@0.43.1`, NAP-COUNT, and Report Globe playback bounds — 2026-12-10 (`0.38.0`)
+
+Runtime and protocol packages advance to `@soytec/runtime@0.38.0`, `@soytec/protocol@0.38.0`,
+and `@soytec/service-contracts@0.1.4` (runtime profile `space-playback-11-shim-043`), upgrading
+the injected shim bundle from `@napplet/shim@0.35.0` to **`@napplet/shim@0.43.1`**
+(`@napplet/core@0.46.0`, `@napplet/nap@0.45.1`). All NIP-5D PR 2303 (`66f6f1b`) security
+hardening from `0.37.0` remains intact.
+
+- **NAP-COUNT (`count.query`):** Added read-only NIP-45 `COUNT` over host-allowed relays with 5s timeout, 400ms multi-relay grace, HLL merging, max fallback, and `approximate-unavailable` refusal (`RUNTIME_DOMAINS` is now 21 domains).
+- **Outbox/Relay playback bounds (Report Globe):** `PlaybackNostr` accepts `options.limit` `0..5000` (`0` = live-only `subscribe` with no backfill), propagates `options.limit` onto filters omitting `filter.limit`, allows `options.timeoutMs` up to `30000`, scales verified-event/message bounds proportionally, and debounces the post-EOSE multi-relay grace timer on incoming events so a fast empty relay never truncates an actively streaming relay mid-transfer.
+- **Shim `0.43.1` wire updates:** `resource` encodes `blob` as canonical padded RFC 4648 base64, migrates `resource.bytesMany` to `{ urls }`, supports BUD-10 + legacy `blossom:` URLs, and decodes host `data:` under MIME policy; `cvm.registry.{has,describe,call}` adopts `CvmRegistrySelector` (`{ family?, schemaHash? }`) while preserving bare-string selector compatibility for already-published Soy napplets; `media` emits terminal `media.session.ended`.
+- **Web capability visibility:** Cards, detail pages (`#capabilities`), and gallery filters read `RUNTIME_DOMAINS`, `missingDomains`, `DOMAIN_METADATA`, and `describeDomain` directly from `@soytec/runtime/capabilities`.
+
 ## NIP-5D security hardening and FIPS / soyMouse retirement — 2026-12-10 (`0.37.0`)
 
 Transport, Identity, CSP, and Security Considerations follow NIP-5D
